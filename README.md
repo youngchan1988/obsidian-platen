@@ -28,8 +28,9 @@ night.
 - **Zen mode** — fullscreen focus: the ribbon, sidebars, tab bar, view header
   and status bar step away, leaving only the sheet. Nothing is collapsed or
   resized behind the scenes, so everything returns exactly as it was. Zen
-  lasts for the session and is never saved. On platforms without the
-  Fullscreen API (phones) it hides the chrome without going fullscreen.
+  lasts for the session and is never saved. Press `Esc` (or leave fullscreen
+  any other way) to step out of Zen. On platforms without the Fullscreen API
+  (phones) it hides the chrome without going fullscreen.
 - **Chinese input** — IME composition is fully respected: no strike sounds,
   no decoration rebuilds and no scroll jumps while composing.
 - **Status counter** — live character count with an optional goal
