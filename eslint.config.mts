@@ -29,4 +29,23 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	// Platen's two headline shortcuts (night mode, Zen) ship as default hotkeys
+	// on purpose — the plugin owner asked for them, and a user binding still
+	// overrides each one. Scoped to where commands are registered; the
+	// recommended set forbids silencing this rule with an inline comment.
+	{
+		files: ['src/main.ts'],
+		rules: {
+			'obsidianmd/commands/no-default-hotkeys': 'off',
+		},
+	},
+	// "Zen" is the name of a mode, not a common adjective
+	{
+		rules: {
+			'obsidianmd/ui/sentence-case': [
+				'warn',
+				{ enforceCamelCaseLower: true, ignoreWords: ['Zen'] },
+			],
+		},
+	},
 );

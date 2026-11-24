@@ -5,6 +5,13 @@
 - Target: Obsidian Community Plugin (TypeScript → bundled JavaScript).
 - Entry point: `src/main.ts` compiled to `main.js` and loaded by Obsidian.
 - Required release artifacts: `main.js`, `manifest.json`, and optional `styles.css`.
+- **Current state**: fully implemented "Platen" typewriter experience (P0–P9 complete, 2026-11-21). Source layout: `src/main.ts` (lifecycle only), `src/types.ts`, `src/settings.ts` (declarative settings API, requires minAppVersion 1.13.0), `src/controller.ts` (orchestrator), `src/editor/` (carriage, scroll, ink, tracker), `src/audio/` (engine, synth). Verify with `npm run build && npm run lint`, then reload the plugin in Obsidian.
+
+### This repo IS the plugin folder
+
+- The git repo lives inside a vault at `ob-plugins/.obsidian/plugins/obsidian-platen/`. `npm run dev` / `npm run build` write `main.js` straight into the vault; reload Obsidian (or toggle the plugin in **Settings → Community plugins**) to pick up changes. No copy step is needed.
+- `main.js` and `data.json` are gitignored; never commit them.
+- **ID mismatch gotcha**: the folder is `obsidian-platen`, but `manifest.json` `id` is `sample-plugin` (package name `obsidian-sample-plugin`). Obsidian keys plugin data off the manifest `id`. Before release, pick one ID and make folder and manifest agree.
 
 ## Environment & tooling
 
@@ -12,6 +19,9 @@
 - **Package manager: npm** (required for this sample - `package.json` defines npm scripts and dependencies).
 - **Bundler: esbuild** (required for this sample - `esbuild.config.mjs` and build scripts depend on it). Alternative bundlers like Rollup or webpack are acceptable for other projects if they bundle all external dependencies into `main.js`.
 - Types: `obsidian` type definitions.
+- esbuild externalizes `obsidian`, `electron`, all `@codemirror/*` and `@lezer/*` packages, and Node builtins. Output is CommonJS, target ES2021, bundled to `main.js` at the plugin root.
+- TypeScript is strict-plus: `noUncheckedIndexedAccess`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, and `isolatedModules` are on — indexed array access yields `T | undefined`.
+- Style (`.editorconfig`): tabs (width 4), single quotes, LF, final newline.
 
 **Note**: This sample project has specific technical dependencies on npm and esbuild. If you're creating a plugin from scratch, you can choose different tools, but you'll need to replace the build configuration accordingly.
 
@@ -33,11 +43,23 @@ npm run dev
 npm run build
 ```
 
+Runs `tsc -noEmit -skipLibCheck` (typecheck) then `node esbuild.config.mjs production` (minified bundle, no sourcemap).
+
+### Typecheck only
+
+```bash
+npx tsc -noEmit -skipLibCheck
+```
+
+### Tests
+
+No test framework is configured. Verify changes by building, reloading Obsidian, and exercising the feature manually.
+
 ## Linting
 
 - ESLint is preconfigured with `eslint-plugin-obsidianmd` for Obsidian-specific rules.
 - Run `npm run lint` to lint the project.
-- A GitHub Action automatically lints every commit on all branches.
+- CI (`.github/workflows/lint.yml`) runs `npm ci`, `npm run build`, and `npm run lint` on Node 20/22/24 for every push and PR — keep both build and lint green before pushing.
 
 ## File & folder conventions
 
@@ -79,11 +101,9 @@ npm run build
 
 ## Testing
 
-- Manual install for testing: copy `main.js`, `manifest.json`, `styles.css` (if any) to:
-    ```
-    <Vault>/.obsidian/plugins/<plugin-id>/
-    ```
-- Reload Obsidian and enable the plugin in **Settings → Community plugins**.
+- No copying step needed: the repo already sits in the vault's plugin folder, so building updates the loaded plugin in place.
+- Reload Obsidian (or toggle the plugin off/on in **Settings → Community plugins**) after a build to pick up changes.
+- Plugin settings persist in `data.json` next to `main.js` (gitignored).
 
 ## Commands & settings
 
@@ -94,9 +114,9 @@ npm run build
 
 ## Versioning & releases
 
-- Bump `version` in `manifest.json` (SemVer) and update `versions.json` to map plugin version → minimum app version.
+- Bump via `npm version patch|minor|major`: the `version` script runs `version-bump.mjs`, which syncs `manifest.json` and `versions.json` and stages them. `.npmrc` sets `tag-version-prefix=""`, so the created git tag has no leading `v` — exactly what this flow expects.
 - Create a GitHub release whose tag exactly matches `manifest.json`'s `version`. Do not use a leading `v`.
-- Attach `manifest.json`, `main.js`, and `styles.css` (if present) to the release as individual assets.
+- `.github/workflows/release.yml` fires on any tag push: it builds, attests provenance, and attaches `main.js`/`manifest.json`/`styles.css` to the GitHub release.
 - After the initial release, follow the process to add/update your plugin in the community catalog as required.
 
 ## Security, privacy, and compliance
