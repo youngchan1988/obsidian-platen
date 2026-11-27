@@ -425,7 +425,15 @@
    body.platen-lamp rule further down). Lives on the capsule, not the hammer,
    so it stays seated while the hammer lifts for a strike and the stem slides
    up through it. z-index lifts it over the capsule's glossy ::after sheen
-   so the slot stays crisp. */
+   so the slot stays crisp.
+   Day-mode shading follows the reference slot's pixel profile: a black lip
+   along the top, an interior that warms row by row toward the lit lower lip
+   (#332f2b → #4c473f → #5c554b, sampled from the mockup), the right wall in
+   deeper shadow, and a soft contact shadow thrown onto the capsule toward
+   the lower right (light from the upper left, same side as the capsule
+   sheen). The first and last rows are translucent — they are the slot's
+   lips, letting the capsule finish through so the edges sit IN the surface
+   on every capsule style instead of ending in hard lines. */
 .platen-lamp-bar {
 	position: absolute;
 	left: 50%;
@@ -435,8 +443,18 @@
 	transform: translateX(-50%);
 	z-index: 1;
 	border-radius: 1.5px;
-	background: linear-gradient(180deg, #0c0a08, #332f2c 55%, #5c554b);
-	box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
+	background: linear-gradient(
+		180deg,
+		rgba(5, 4, 3, 0.72) 0%,
+		#050403 22%,
+		#332f2b 42%,
+		#4c473f 62%,
+		#5c554b 80%,
+		rgba(91, 85, 72, 0.55) 100%
+	);
+	box-shadow:
+		inset -1px 0 0 rgba(0, 0, 0, 0.7),
+		2.5px 2px 3px -1px rgba(50, 42, 32, 0.42);
 }
 
 /* Strike: the head lifts above the typed line, pauses on impact, falls back */
@@ -460,29 +478,42 @@
 }
 
 /* =========================================================================
- * 3. Ink bleed (P5) — deterministic per-run opacity and shadow variants
+ * 3. Ink bleed (P5 v2) — per-character ribbon ink
+ *
+ * How a worn ribbon prints: each letter carries its own density and
+ * pressure, edges bleed softly into the paper, strikes sit a hair off
+ * their baseline, and now and then a letter doubles. The per-character
+ * numbers (density, stroke width, misregistration, ghost) live in inline
+ * custom properties written by src/editor/ink.ts; these rules only turn
+ * them into paint. Everything is scoped to the sheet editor and gated on
+ * [data-ink='true'] so no other editor is ever dressed.
  * ========================================================================= */
 
-.platen-ink {
-	text-shadow: 0.3px 0.1px 0 currentColor;
+.platen-paper[data-ink='true'] .platen-ink {
+	/* Density: mix the strike's own colour toward transparent — links keep
+	   their hue, only the impression weakens. currentColor inside
+	   color-mix() resolves against the inherited colour, so this is not
+	   circular. */
+	color: color-mix(in srgb, currentColor calc(var(--platen-ink-a, 1) * 100%), transparent);
+	/* Strike pressure: heavier strikes widen the glyph outline */
+	-webkit-text-stroke-width: var(--platen-ink-sw, 0.2px);
+	/* Misregistration: a strike a hair off its baseline */
+	position: relative;
+	top: var(--platen-ink-ty, 0px);
+	left: var(--platen-ink-tx, 0px);
+	/* Bleed: two soft halos hugging the strokes. A shadow colour defaults
+	   to the strike's (already mixed) colour, so a dry strike bleeds less. */
+	text-shadow:
+		0.2px 0.1px 0.6px,
+		0.5px 0.3px 1.2px;
 }
 
-.platen-ink-0 {
-	opacity: 1;
-}
-
-.platen-ink-1 {
-	opacity: 0.94;
-}
-
-.platen-ink-2 {
-	opacity: 0.9;
-	text-shadow: 0.4px 0.2px 0.3px currentColor;
-}
-
-.platen-ink-3 {
-	opacity: 0.86;
-	text-shadow: 0.2px -0.1px 0.4px currentColor;
+/* Double-strike: a second, displaced impression beside the first */
+.platen-paper[data-ink='true'] .platen-ink-g {
+	text-shadow:
+		0.2px 0.1px 0.6px,
+		0.5px 0.3px 1.2px,
+		-0.8px 0.3px 0.4px;
 }
 
 /* =========================================================================
@@ -623,6 +654,9 @@ body.platen-lamp .platen-hammer-head {
    and it only warms the frame around it */
 body.platen-lamp .platen-lamp-bar {
 	background: linear-gradient(180deg, #0c0a08, #221d17 60%, #3a3126);
+	/* The lit housing keeps its flat frame — none of the day-mode slot
+	   shading (right-wall shadow, contact shadow) carries over */
+	box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
 }
 
 body.platen-lamp .platen-lamp-bar::after {

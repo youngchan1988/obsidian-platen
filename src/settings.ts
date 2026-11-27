@@ -75,7 +75,7 @@ export class PlatenSettingTab extends PluginSettingTab {
 					{
 						control: { type: 'toggle', key: 'inkBleed' },
 						name: 'Ink bleed',
-						desc: 'Subtle ink spread so characters look stamped on paper.',
+						desc: 'Worn-ribbon ink: per-letter density, bleed and double strikes.',
 					},
 				],
 			},

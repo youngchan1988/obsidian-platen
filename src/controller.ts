@@ -1,7 +1,7 @@
 import { AudioEngine } from './audio/engine';
 import { MarkdownView, Notice } from 'obsidian';
 import { Carriage } from './editor/carriage';
-import { inkBleed } from './editor/ink';
+import { inkBleed, refreshInk } from './editor/ink';
 import { typewriterScroll } from './editor/scroll';
 import { caretTracker } from './editor/tracker';
 import type PlatenPlugin from './main';
@@ -40,6 +40,8 @@ export class PlatenController {
 	private zenExitPending = false;
 	/** The document was fullscreen going into the last fullscreenchange. */
 	private docWasFullscreen = false;
+	/** Ink state the decorations were last built with; null until first apply. */
+	private inkApplied: boolean | null = null;
 
 	constructor(plugin: PlatenPlugin) {
 		this.plugin = plugin;
@@ -240,6 +242,13 @@ export class PlatenController {
 	applySettings(): void {
 		this.syncBody();
 		this.syncActiveEditor();
+		const inkOn = this.plugin.settings.enabled && this.plugin.settings.inkBleed;
+		if (this.inkApplied !== inkOn) {
+			this.inkApplied = inkOn;
+			// The ink toggle is invisible to CM6 — no doc or viewport change
+			// announces it — so the decorations must be rebuilt by hand
+			refreshInk();
+		}
 		const { soundEnabled, soundVolume, lampIntensity, lampSpread, lampReach } =
 			this.plugin.settings;
 		this.audio.setVolume(soundEnabled ? soundVolume : 0);
@@ -329,6 +338,9 @@ export class PlatenController {
 			this.activeContentEl.dataset.paperStyle = this.plugin.settings.paperStyle;
 			this.activeContentEl.dataset.capsuleStyle =
 				this.plugin.settings.capsuleStyle;
+			this.activeContentEl.dataset.ink = String(
+				this.plugin.settings.enabled && this.plugin.settings.inkBleed,
+			);
 		}
 	}
 
@@ -337,7 +349,11 @@ export class PlatenController {
 		if (this.activeContentEl) {
 			this.activeContentEl.removeClass('platen-paper');
 			delete this.activeContentEl.dataset.paperStyle;
+			delete this.activeContentEl.dataset.ink;
 			this.activeContentEl = null;
 		}
+		// Rebuild in every live editor: the editor that just lost the paper
+		// (and any stale split panes) drops its ink spans via the scope guard
+		refreshInk();
 	}
 }

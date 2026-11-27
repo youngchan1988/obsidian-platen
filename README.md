@@ -21,8 +21,12 @@ night.
 - **Mechanical sound** — procedural Web Audio synthesis (no audio files):
   key strikes with stereo pan by key position, a heavier space bar, a soft
   backspace, and the return bell with carriage zip.
-- **Ink bleed** — deterministic per-run opacity and shadow variants so
-  characters look stamped on paper, refresh-stable, and IME-safe.
+- **Ink bleed** — every character takes its own ink from a content hash:
+  per-letter density and strike pressure, soft bleed into the paper, tiny
+  misregistration and the occasional double-strike ghost, like a worn
+  ribbon. The same text always prints the same; an edit re-inks only the
+  struck neighbours; CJK is kept deliberately lighter so dense glyphs stay
+  crisp at reading size.
 - **Lamplight** — night mode with a warm cone of light following the caret;
   intensity, spread and reach are adjustable.
 - **Zen mode** — fullscreen focus: the ribbon, sidebars, tab bar, view header
@@ -32,7 +36,8 @@ night.
   any other way) to step out of Zen. On platforms without the Fullscreen API
   (phones) it hides the chrome without going fullscreen.
 - **Chinese input** — IME composition is fully respected: no strike sounds,
-  no decoration rebuilds and no scroll jumps while composing.
+  the ink freezes instead of flickering while composing, and no scroll
+  jumps.
 - **Status counter** — live character count with an optional goal
   (`123 / 3 000`).
 
